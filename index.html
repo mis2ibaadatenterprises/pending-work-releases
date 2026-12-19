@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1" />
+    <meta name="theme-color" content="#1F3A34" />
+    <meta name="description" content="Track pending work, assignments and status updates." />
+    <!-- iPhone: open full-screen when added to the home screen -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Pending Work" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="icon" href="./icon.svg" />
+    <title>Pending Work</title>
+    <script type="module" crossorigin src="./assets/index-BGNlwlpz.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BEsOCBC8.css">
+  <link rel="manifest" href="./manifest.webmanifest"></head>
+  <body>
+    <div id="root"></div>
+
+    <!--
+      Blank-screen guards. Both are plain ES5 so they run on any browser,
+      including one too old to load the app itself.
+        1. nomodule  - the app is an ES module. A browser that cannot load one
+                       runs nothing at all and the page stays white.
+        2. watchdog  - anything else that stops the app mounting (an asset the
+                       cache no longer has, a crash before React starts) also
+                       leaves the page white with nothing to read.
+      Neither can report to us, so both tell the person what to do instead.
+    -->
+    <script nomodule>
+      window.__pwTooOld = true;
+    </script>
+    <script>
+      (function () {
+        function panel(title, detail, showReset) {
+          var root = document.getElementById('root');
+          if (!root || root.childElementCount > 0) return;
+          root.innerHTML =
+            '<div style="font:16px/1.5 system-ui,Segoe UI,Arial,sans-serif;color:#1F3A34;' +
+            'max-width:520px;margin:12vh auto;padding:28px;background:#fff;border-radius:14px;' +
+            'box-shadow:0 2px 18px rgba(0,0,0,.08)">' +
+            '<h1 style="font-size:20px;margin:0 0 10px">' + title + '</h1>' +
+            '<p style="margin:0 0 18px;color:#4a5a55">' + detail + '</p>' +
+            (showReset
+              ? '<button id="pw-reset" style="font:inherit;background:#1F3A34;color:#fff;border:0;' +
+                'border-radius:9px;padding:11px 18px;cursor:pointer">Reset and reopen</button>' +
+                '<p style="margin:14px 0 0;font-size:13px;color:#6b7a75">This only clears the saved copy of the ' +
+                'app on this PC. Your tasks are kept.</p>'
+              : '') +
+            '</div>';
+          var btn = document.getElementById('pw-reset');
+          if (!btn) return;
+          btn.onclick = function () {
+            btn.disabled = true;
+            btn.textContent = 'Resetting…';
+            var jobs = [];
+            if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+              jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+                return Promise.all(rs.map(function (r) { return r.unregister(); }));
+              }));
+            }
+            if (window.caches && caches.keys) {
+              jobs.push(caches.keys().then(function (ks) {
+                return Promise.all(ks.map(function (k) { return caches.delete(k); }));
+              }));
+            }
+            Promise.all(jobs)['catch'](function () {})
+              .then(function () { location.reload(); });
+          };
+        }
+
+        if (window.__pwTooOld) {
+          panel(
+            'This browser is too old for the dashboard',
+            'Please open <b>https://mis2ibaadatenterprises.github.io/pending-work-releases/</b> in Google Chrome ' +
+            'or Microsoft Edge. If Chrome is already installed, open it and paste the address in.',
+            false
+          );
+          return;
+        }
+
+        window.addEventListener('error', function (e) {
+          if (e && e.target && e.target.tagName === 'SCRIPT') {
+            panel(
+              'The dashboard could not finish loading',
+              'A file it needs did not arrive. This is almost always an old copy saved on this PC. ' +
+              'Press the button below, then wait for it to reopen.',
+              true
+            );
+          }
+        }, true);
+
+        setTimeout(function () {
+          panel(
+            'The dashboard did not open',
+            'It is still blank after 15 seconds. This is almost always an old copy saved on this PC, ' +
+            'or no internet connection. Check the connection, then press the button below.',
+            true
+          );
+        }, 15000);
+      })();
+    </script>
+
+  </body>
+</html>
